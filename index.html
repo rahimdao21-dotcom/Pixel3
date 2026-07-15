@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ta Boutique Digitale • Ebooks & Formations</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .product-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .product-card:hover { transform: translateY(-8px); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1); }
+        .modal { animation: fadeInScale 0.2s ease-out forwards; }
+        @keyframes fadeInScale { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body class="bg-zinc-950 text-white">
+    <!-- Navbar -->
+    <nav class="border-b border-zinc-800 bg-zinc-950 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-5 flex justify-between items-center">
+            <div class="flex items-center gap-x-3">
+                <i class="fa-solid fa-rocket text-violet-500 text-3xl"></i>
+                <span class="font-bold text-2xl">TaMarque</span>
+            </div>
+            <div class="flex items-center gap-x-8 text-sm">
+                <a href="#produits" class="hover:text-violet-400 transition">Produits</a>
+                <a href="#comment" class="hover:text-violet-400 transition">Comment ça marche</a>
+                <a href="#temoignages" class="hover:text-violet-400 transition">Témoignages</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <div class="max-w-5xl mx-auto px-6 pt-16 pb-12 text-center">
+        <div class="inline-flex items-center gap-x-2 bg-zinc-900 border border-zinc-800 rounded-full px-4 py-1 text-sm mb-6">
+            <div class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+            <span>Livraison immédiate par Google Drive</span>
+        </div>
+        <h1 class="text-6xl md:text-7xl font-bold tracking-tighter">Des ressources qui<br>font vraiment avancer</h1>
+        <p class="mt-6 text-xl text-zinc-400 max-w-lg mx-auto">Ebooks et formations premium. Paiement sécurisé. Accès à vie.</p>
+        <a href="#produits" class="mt-8 inline-block px-10 py-4 bg-white text-black font-semibold rounded-3xl text-lg hover:bg-zinc-200 transition">Découvrir les produits</a>
+    </div>
+
+    <!-- Produits -->
+    <div id="produits" class="max-w-7xl mx-auto px-6 pb-20">
+        <div class="flex items-end justify-between mb-10">
+            <div>
+                <span class="text-violet-500 text-sm font-medium tracking-widest">CATALOGUE</span>
+                <h2 class="text-5xl font-bold tracking-tight">Nos produits digitaux</h2>
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" id="productContainer">
+            <!-- Les produits s'affichent ici dynamiquement -->
+        </div>
+    </div>
+
+    <!-- Comment ça marche -->
+    <div id="comment" class="bg-zinc-900 border-y border-zinc-800 py-16">
+        <div class="max-w-5xl mx-auto px-6">
+            <h2 class="text-center text-4xl font-bold tracking-tight mb-12">Comment ça marche</h2>
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="text-center">
+                    <div class="mx-auto w-14 h-14 bg-violet-500/10 text-violet-400 rounded-2xl flex items-center justify-center mb-4"><i class="fa-solid fa-mouse-pointer text-2xl"></i></div>
+                    <h4 class="font-semibold">1. Choisis ton produit</h4>
+                    <p class="text-sm text-zinc-400 mt-2">Clique sur une carte → découvre tous les détails directement sur le site.</p>
+                </div>
+                <div class="text-center">
+                    <div class="mx-auto w-14 h-14 bg-violet-500/10 text-violet-400 rounded-2xl flex items-center justify-center mb-4"><i class="fa-solid fa-credit-card text-2xl"></i></div>
+                    <h4 class="font-semibold">2. Paiement sécurisé</h4>
+                    <p class="text-sm text-zinc-400 mt-2">Tu paies sur Stripe (sécurisé). Tu restes sur ton expérience jusqu'au clic d'achat.</p>
+                </div>
+                <div class="text-center">
+                    <div class="mx-auto w-14 h-14 bg-violet-500/10 text-violet-400 rounded-2xl flex items-center justify-center mb-4"><i class="fa-solid fa-download text-2xl"></i></div>
+                    <h4 class="font-semibold">3. Accès immédiat</h4>
+                    <p class="text-sm text-zinc-400 mt-2">Je t'envoie le lien Google Drive dans les minutes qui suivent.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Témoignages -->
+    <div id="temoignages" class="max-w-5xl mx-auto px-6 py-16">
+        <h2 class="text-center text-4xl font-bold tracking-tight mb-10">Ils ont déjà transformé leur business</h2>
+        <div class="grid md:grid-cols-2 gap-6">
+            <div class="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl">
+                <p class="italic">"Le guide m'a permis de lancer mon premier ebook en 3 semaines. Résultat : 4 200 € de CA le premier mois."</p>
+                <div class="mt-6 flex items-center gap-x-3">
+                    <div class="w-10 h-10 bg-zinc-700 rounded-full"></div>
+                    <div><div class="font-medium">Sophie L.</div><div class="text-xs text-zinc-400">Créatrice de contenu</div></div>
+                </div>
+            </div>
+            <div class="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl">
+                <p class="italic">"La formation est super claire. J'ai lancé mon produit en 25 jours et j'ai déjà 15 clients. Merci !"</p>
+                <div class="mt-6 flex items-center gap-x-3">
+                    <div class="w-10 h-10 bg-zinc-700 rounded-full"></div>
+                    <div><div class="font-medium">Marc D.</div><div class="text-xs text-zinc-400">Entrepreneur</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="border-t border-zinc-800 py-10 text-sm text-zinc-500">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between gap-y-4">
+            <div>© 2026 TaMarque — Tous droits réservés</div>
+            <div class="flex gap-x-6">
+                <a href="#" class="hover:text-white">Mentions légales</a>
+                <a href="#" class="hover:text-white">CGV</a>
+                <a href="#" class="hover:text-white">Confidentialité</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL PRODUIT -->
+    <div id="productModal" onclick="hideProductModal()" class="hidden fixed inset-0 bg-black/70 z-[100] flex items-center justify-center p-4">
+        <div onclick="event.stopImmediatePropagation()" class="bg-zinc-900 border border-zinc-700 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-auto modal">
+            <div class="p-8">
+                <div class="flex justify-between items-start">
+                    <div id="modalBadge" class="text-xs px-3 py-1 rounded-full"></div>
+                    <button onclick="hideProductModal()" class="text-zinc-400 hover:text-white text-2xl leading-none">&times;</button>
+                </div>
+                
+                <h2 id="modalTitle" class="text-4xl font-bold tracking-tight mt-4"></h2>
+                <div id="modalPrice" class="text-5xl font-bold mt-2"></div>
+                
+                <div id="modalImage" class="my-6 rounded-2xl overflow-hidden"></div>
+                
+                <div id="modalDescription" class="text-lg text-zinc-300"></div>
+                
+                <div class="mt-8">
+                    <h4 class="font-semibold mb-3">Ce que tu reçois :</h4>
+                    <ul id="modalIncludes" class="space-y-2 text-sm"></ul>
+                </div>
+                
+                <div class="mt-8 flex gap-x-4">
+                    <button onclick="buyProduct()" 
+                            class="flex-1 py-4 bg-white hover:bg-zinc-100 active:bg-zinc-200 text-black font-semibold rounded-2xl text-lg transition">
+                        Acheter maintenant
+                    </button>
+                    <button onclick="hideProductModal()" 
+                            class="px-8 py-4 border border-zinc-700 hover:bg-zinc-800 rounded-2xl font-medium">
+                        Fermer
+                    </button>
+                </div>
+                <p class="text-center text-xs text-zinc-500 mt-4">Paiement 100% sécurisé par Stripe • Livraison via Google Drive</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Données des produits
+        const products = [
+            {
+                id: 0,
+                type: "EBOOK",
+                badgeColor: "emerald",
+                title: "Le Guide Complet du Business Digital",
+                price: "29€",
+                image: "https://picsum.photos/id/1015/800/450",
+                description: "Tout ce dont tu as besoin pour lancer, vendre et scaler ton business en ligne. Stratégies concrètes, templates et études de cas.",
+                includes: ["PDF de 120 pages", "12 templates Canva", "Checklist de lancement", "Accès à vie + mises à jour"],
+                stripeLink: "https://buy.stripe.com/test"
+            },
+            {
+                id: 1,
+                type: "FORMATION",
+                badgeColor: "blue",
+                title: "Crée ton Premier Produit Digital en 30 Jours",
+                price: "97€",
+                image: "https://picsum.photos/id/1005/800/450",
+                description: "Formation vidéo complète pas à pas. Tu vas créer ton premier ebook ou formation et le vendre.",
+                includes: ["12 vidéos HD", "Templates + outils", "Groupe d'entraide", "Accès à vie"],
+                stripeLink: "https://buy.stripe.com/test"
+            },
+            {
+                id: 2,
+                type: "MASTERCLASS",
+                badgeColor: "purple",
+                title: "Maîtrise les Réseaux Sociaux pour Vendre",
+                price: "79€",
+                image: "https://picsum.photos/id/1025/800/450",
+                description: "Stratégie complète pour monétiser ta présence sur les réseaux sociaux et créer un vrai business.",
+                includes: ["8 modules vidéo", "Plan d'action 90 jours", "Templates posts", "Support email"],
+                stripeLink: "https://buy.stripe.com/test"
+            }
+        ];
+
+        // Affiche les produits dynamiquement
+        function renderProducts() {
+            const container = document.getElementById('productContainer');
+            container.innerHTML = products.map((product, index) => `
+                <div onclick="showProductModal(${index})" class="product-card bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden cursor-pointer">
+                    <img src="${product.image}" class="w-full h-56 object-cover" alt="${product.title}">
+                    <div class="p-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-xs px-3 py-1 bg-${product.badgeColor}-500/10 text-${product.badgeColor}-400 rounded-full">${product.type}</span>
+                                <h3 class="font-semibold text-2xl mt-3 tracking-tight">${product.title}</h3>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-4xl font-bold">${product.price}</div>
+                            </div>
+                        </div>
+                        <p class="text-zinc-400 mt-4 text-sm line-clamp-2">${product.description}</p>
+                        <div class="mt-6 flex items-center justify-between text-sm">
+                            <span class="text-zinc-400">${product.includes.length} éléments inclus</span>
+                            <span class="text-violet-400 font-medium flex items-center gap-x-1">Voir les détails <i class="fa-solid fa-arrow-right text-xs"></i></span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showProductModal(productId) {
+            const product = products[productId];
+            if (!product) return;
+
+            const badgeClass = `bg-${product.badgeColor}-500/10 text-${product.badgeColor}-400`;
+            document.getElementById('modalBadge').innerHTML = `<span class="px-3 py-1 ${badgeClass} rounded-full">${product.type}</span>`;
+            document.getElementById('modalTitle').textContent = product.title;
+            document.getElementById('modalPrice').textContent = product.price;
+            document.getElementById('modalImage').innerHTML = `<img src="${product.image}" class="w-full rounded-2xl" alt="">`;
+            document.getElementById('modalDescription').textContent = product.description;
+            
+            const includesList = document.getElementById('modalIncludes');
+            includesList.innerHTML = product.includes.map(item => 
+                `<li class="flex items-center gap-x-3"><i class="fa-solid fa-check text-emerald-400"></i> ${item}</li>`
+            ).join('');
+            
+            window.currentStripeLink = product.stripeLink;
+            
+            document.getElementById('productModal').classList.remove('hidden');
+            document.getElementById('productModal').classList.add('flex');
+        }
+
+        function hideProductModal() {
+            const modal = document.getElementById('productModal');
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }
+
+        function buyProduct() {
+            if (window.currentStripeLink) {
+                window.open(window.currentStripeLink, '_blank');
+            } else {
+                alert("Remplace les liens Stripe par tes vrais liens !");
+            }
+        }
+
+        window.addEventListener('load', renderProducts);
+    </script>
+</body>
+</html>
