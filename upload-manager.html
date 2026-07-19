@@ -6,6 +6,7 @@
     <title>Gestionnaire d'Upload - Marketing</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://apis.google.com/js/api.js"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body class="bg-zinc-950 text-white">
@@ -18,7 +19,7 @@
             </div>
             <div class="flex items-center gap-x-8 text-sm">
                 <a href="index.html" class="hover:text-violet-400 transition">Accueil</a>
-                <button onclick="signOut()" class="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 rounded-lg transition">Déconnexion</button>
+                <button onclick="signOut()" id="logoutBtn" class="hidden px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 rounded-lg transition">Déconnexion</button>
             </div>
         </div>
     </nav>
@@ -36,7 +37,7 @@
                     <i class="fa-solid fa-cloud-arrow-up text-4xl text-violet-400 mb-4"></i>
                     <h3 class="text-lg font-semibold mb-2">Glissez-déposez vos fichiers</h3>
                     <p class="text-sm text-zinc-400 mb-4">ou cliquez pour parcourir</p>
-                    <input type="file" id="fileInput" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx" class="hidden">
+                    <input type="file" id="fileInput" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx,.gif,.webp" class="hidden">
                 </div>
 
                 <div id="uploadProgress" class="hidden mt-6 space-y-3">
@@ -53,8 +54,9 @@
 
                 <div id="uploadStatus" class="mt-4 text-center">
                     <button id="authButton" onclick="handleAuth()" class="px-6 py-3 bg-violet-600 hover:bg-violet-700 rounded-xl font-medium w-full transition">
-                        Se connecter à Google Drive
+                        <i class="fa-solid fa-google mr-2"></i>Se connecter à Google Drive
                     </button>
+                    <p id="authMessage" class="text-xs text-zinc-500 mt-2"></p>
                 </div>
             </div>
 
@@ -97,124 +99,225 @@
                             <p class="text-zinc-400 text-sm">Statut</p>
                             <p id="connectionStatus" class="text-xl font-bold text-red-400">Déconnecté</p>
                         </div>
-                        <i class="fa-solid fa-circle-notch text-red-500 text-3xl opacity-50"></i>
+                        <i class="fa-solid fa-circle text-red-500 text-3xl opacity-50"></i>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- Notification -->
+    <div id="notification" class="fixed bottom-4 right-4 bg-emerald-500 text-white px-6 py-3 rounded-lg shadow-lg hidden">
+        <i class="fa-solid fa-check-circle mr-2"></i><span id="notificationText"></span>
+    </div>
+
     <script>
-        // Configuration Google OAuth2
-        const CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID_HERE';
-        const SCOPES = ['https://www.googleapis.com/auth/drive.file'];
+        // ⚠️ REMPLACEZ CES VALEURS PAR LES VÔTRES
+        const CLIENT_ID = 'YOUR_CLIENT_ID.apps.googleusercontent.com';
+        const API_KEY = 'YOUR_API_KEY';
+        const SCOPES = 'https://www.googleapis.com/auth/drive.file';
         
         let uploadedFiles = [];
-        let authToken = null;
+        let accessToken = null;
+        let gapiLoaded = false;
+        let gisLoaded = false;
 
-        // Initialize Google Sign-In
+        // Initialiser les APIs Google
+        function gapiLoaded() {
+            gapi.load('client', initializeGapiClient);
+        }
+
+        function gisLoaded() {
+            gisLoaded = true;
+        }
+
+        async function initializeGapiClient() {
+            try {
+                await gapi.client.init({
+                    apiKey: API_KEY,
+                    discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'],
+                });
+                gapiLoaded = true;
+                updateAuthStatus();
+            } catch (error) {
+                console.error('Erreur initialisation GAPI:', error);
+                showNotification('Erreur de configuration Google API', 'error');
+            }
+        }
+
+        // Initialiser Google Sign-In
         window.onload = function() {
+            // Charger GAPI
+            const gapiScript = document.createElement('script');
+            gapiScript.src = 'https://apis.google.com/js/api.js';
+            gapiScript.onload = gapiLoaded;
+            document.head.appendChild(gapiScript);
+
+            // Initialiser Google ID (pour le sign-in)
             google.accounts.id.initialize({
                 client_id: CLIENT_ID,
-                callback: handleCredentialResponse
+                callback: handleCredentialResponse,
+                error_callback: () => showNotification('Erreur Google Sign-In', 'error')
             });
-            
-            // Drag & Drop
+
+            setupEventListeners();
+            loadStoredFiles();
+        };
+
+        function setupEventListeners() {
             const uploadBox = document.getElementById('uploadBox');
-            uploadBox.addEventListener('click', () => document.getElementById('fileInput').click());
+            
+            uploadBox.addEventListener('click', () => {
+                if (accessToken) {
+                    document.getElementById('fileInput').click();
+                } else {
+                    showNotification('Veuillez vous connecter d\'abord', 'error');
+                }
+            });
+
             uploadBox.addEventListener('dragover', (e) => {
                 e.preventDefault();
-                uploadBox.classList.add('border-violet-500', 'bg-violet-500/10');
+                if (accessToken) {
+                    uploadBox.classList.add('border-violet-500', 'bg-violet-500/10');
+                }
             });
+
             uploadBox.addEventListener('dragleave', () => {
                 uploadBox.classList.remove('border-violet-500', 'bg-violet-500/10');
             });
+
             uploadBox.addEventListener('drop', (e) => {
                 e.preventDefault();
                 uploadBox.classList.remove('border-violet-500', 'bg-violet-500/10');
-                handleFiles(e.dataTransfer.files);
+                if (accessToken) {
+                    handleFiles(e.dataTransfer.files);
+                }
             });
 
             document.getElementById('fileInput').addEventListener('change', (e) => {
                 handleFiles(e.target.files);
             });
-
-            loadStoredFiles();
-        };
+        }
 
         function handleCredentialResponse(response) {
-            authToken = response.credential;
-            document.getElementById('authButton').textContent = 'Déconnecter';
-            document.getElementById('connectionStatus').textContent = 'Connecté';
-            document.getElementById('connectionStatus').classList.remove('text-red-400');
-            document.getElementById('connectionStatus').classList.add('text-emerald-400');
+            accessToken = response.credential;
+            console.log('Token reçu');
+            updateAuthStatus();
+            showNotification('Connecté à Google Drive! 🎉', 'success');
         }
 
         function handleAuth() {
-            if (!authToken) {
+            if (!accessToken) {
+                // Utiliser Google Sign-In
                 google.accounts.id.renderButton(
                     document.getElementById('authButton'),
                     {
                         theme: 'dark',
-                        size: 'large'
+                        size: 'large',
+                        text: 'continue_with'
                     }
                 );
+                // Déclencher le sélecteur
+                setTimeout(() => {
+                    const button = document.querySelector('[role="button"]');
+                    if (button) button.click();
+                }, 100);
             } else {
                 signOut();
             }
         }
 
         function signOut() {
-            authToken = null;
-            document.getElementById('authButton').textContent = 'Se connecter à Google Drive';
-            document.getElementById('connectionStatus').textContent = 'Déconnecté';
-            document.getElementById('connectionStatus').classList.add('text-red-400');
-            document.getElementById('connectionStatus').classList.remove('text-emerald-400');
+            google.accounts.id.disableAutoSelect();
+            accessToken = null;
+            updateAuthStatus();
+            showNotification('Déconnecté', 'info');
+        }
+
+        function updateAuthStatus() {
+            const status = document.getElementById('connectionStatus');
+            const btn = document.getElementById('authButton');
+            const logout = document.getElementById('logoutBtn');
+
+            if (accessToken) {
+                status.textContent = 'Connecté ✓';
+                status.classList.remove('text-red-400');
+                status.classList.add('text-emerald-400');
+                btn.textContent = '✓ Connecté';
+                btn.disabled = true;
+                logout.classList.remove('hidden');
+            } else {
+                status.textContent = 'Déconnecté';
+                status.classList.add('text-red-400');
+                status.classList.remove('text-emerald-400');
+                btn.textContent = '🔗 Se connecter à Google Drive';
+                btn.disabled = false;
+                logout.classList.add('hidden');
+            }
         }
 
         async function handleFiles(files) {
-            if (!authToken) {
-                alert('Veuillez vous connecter à Google Drive d\'abord');
+            if (!accessToken) {
+                showNotification('Veuillez vous connecter d\'abord', 'error');
                 return;
             }
 
             for (let file of files) {
+                if (file.size > 100 * 1024 * 1024) { // 100MB limit
+                    showNotification(`Fichier trop volumineux: ${file.name}`, 'error');
+                    continue;
+                }
                 await uploadToGoogleDrive(file);
             }
         }
 
         async function uploadToGoogleDrive(file) {
-            const fileMetadata = {
-                name: file.name,
-                mimeType: file.type
-            };
-
-            const formData = new FormData();
-            formData.append('metadata', new Blob([JSON.stringify(fileMetadata)], { type: 'application/json' }));
-            formData.append('file', file);
-
             try {
-                const response = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+                const fileMetadata = {
+                    name: file.name,
+                    mimeType: file.type || 'application/octet-stream'
+                };
+
+                const formData = new FormData();
+                formData.append('metadata', new Blob([JSON.stringify(fileMetadata)], { type: 'application/json' }));
+                formData.append('file', file);
+
+                const response = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,size,createdTime', {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${authToken}`
+                        'Authorization': `Bearer ${accessToken}`
                     },
                     body: formData
                 });
 
-                if (response.ok) {
-                    const fileData = await response.json();
-                    addFileToList({
-                        id: fileData.id,
-                        name: file.name,
-                        size: (file.size / 1024 / 1024).toFixed(2),
-                        type: file.type,
-                        uploadedAt: new Date().toLocaleDateString('fr-FR')
-                    });
+                if (response.status === 401) {
+                    // Token expiré
+                    accessToken = null;
+                    updateAuthStatus();
+                    showNotification('Session expirée, reconnectez-vous', 'error');
+                    return;
                 }
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || `Erreur HTTP ${response.status}`);
+                }
+
+                const fileData = await response.json();
+                
+                addFileToList({
+                    id: fileData.id,
+                    name: fileData.name,
+                    size: (fileData.size / 1024 / 1024).toFixed(2),
+                    type: fileData.mimeType,
+                    uploadedAt: new Date().toLocaleDateString('fr-FR'),
+                    driveLink: `https://drive.google.com/file/d/${fileData.id}/view`
+                });
+
+                showNotification(`✅ ${file.name} uploadé!`, 'success');
             } catch (error) {
-                console.error('Erreur lors de l\'upload:', error);
-                alert('Erreur lors de l\'upload du fichier');
+                console.error('Erreur upload:', error);
+                showNotification(`Erreur: ${error.message}`, 'error');
             }
         }
 
@@ -253,9 +356,14 @@
                             <p class="text-xs text-zinc-400">${file.size} MB • ${file.uploadedAt}</p>
                         </div>
                     </div>
-                    <button onclick="deleteFile(${index})" class="text-zinc-400 hover:text-red-400 transition ml-2">
-                        <i class="fa-solid fa-trash-alt"></i>
-                    </button>
+                    <div class="flex gap-2">
+                        <a href="${file.driveLink}" target="_blank" class="text-zinc-400 hover:text-violet-400 transition">
+                            <i class="fa-solid fa-external-link"></i>
+                        </a>
+                        <button onclick="deleteFile(${index})" class="text-zinc-400 hover:text-red-400 transition">
+                            <i class="fa-solid fa-trash-alt"></i>
+                        </button>
+                    </div>
                 </div>
             `).join('');
         }
@@ -264,15 +372,43 @@
             uploadedFiles.splice(index, 1);
             localStorage.setItem('uploadedFiles', JSON.stringify(uploadedFiles));
             renderFilesList();
+            showNotification('Fichier supprimé', 'info');
         }
 
         function loadStoredFiles() {
             const stored = localStorage.getItem('uploadedFiles');
             if (stored) {
-                uploadedFiles = JSON.parse(stored);
-                renderFilesList();
+                try {
+                    uploadedFiles = JSON.parse(stored);
+                    renderFilesList();
+                } catch (e) {
+                    console.error('Erreur chargement fichiers:', e);
+                }
             }
         }
+
+        function showNotification(message, type = 'info') {
+            const notif = document.getElementById('notification');
+            const text = document.getElementById('notificationText');
+            
+            notif.classList.remove('hidden', 'bg-emerald-500', 'bg-red-500', 'bg-blue-500');
+            
+            if (type === 'success') notif.classList.add('bg-emerald-500');
+            else if (type === 'error') notif.classList.add('bg-red-500');
+            else notif.classList.add('bg-blue-500');
+            
+            text.textContent = message;
+            notif.classList.remove('hidden');
+            
+            setTimeout(() => notif.classList.add('hidden'), 4000);
+        }
+
+        // Charger GAPI au démarrage
+        const script = document.createElement('script');
+        script.src = 'https://apis.google.com/js/api.js';
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
     </script>
 </body>
 </html>
