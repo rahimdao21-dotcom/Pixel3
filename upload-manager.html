@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestionnaire d'Upload - Marketing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="bg-zinc-950 text-white">
+    <!-- Navbar -->
+    <nav class="border-b border-zinc-800 bg-zinc-950 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-5 flex justify-between items-center">
+            <div class="flex items-center gap-x-3">
+                <i class="fa-solid fa-rocket text-violet-500 text-3xl"></i>
+                <span class="font-bold text-2xl">TaMarque</span>
+            </div>
+            <div class="flex items-center gap-x-8 text-sm">
+                <a href="index.html" class="hover:text-violet-400 transition">Accueil</a>
+                <button onclick="signOut()" class="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 rounded-lg transition">Déconnexion</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-6 py-12">
+        <div class="grid md:grid-cols-2 gap-8">
+            
+            <!-- Upload Section -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
+                <h2 class="text-3xl font-bold mb-2">Importer des fichiers</h2>
+                <p class="text-zinc-400 mb-6">PDFs, images, documents, etc.</p>
+                
+                <div id="uploadBox" class="border-2 border-dashed border-zinc-700 rounded-2xl p-8 text-center cursor-pointer hover:border-violet-500 hover:bg-violet-500/5 transition">
+                    <i class="fa-solid fa-cloud-arrow-up text-4xl text-violet-400 mb-4"></i>
+                    <h3 class="text-lg font-semibold mb-2">Glissez-déposez vos fichiers</h3>
+                    <p class="text-sm text-zinc-400 mb-4">ou cliquez pour parcourir</p>
+                    <input type="file" id="fileInput" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx" class="hidden">
+                </div>
+
+                <div id="uploadProgress" class="hidden mt-6 space-y-3">
+                    <div id="progressItem" class="bg-zinc-800 rounded-lg p-4">
+                        <div class="flex justify-between mb-2">
+                            <span id="fileName" class="text-sm font-medium"></span>
+                            <span id="fileSize" class="text-xs text-zinc-400"></span>
+                        </div>
+                        <div class="w-full bg-zinc-700 rounded-full h-2">
+                            <div id="progressBar" class="bg-violet-500 h-2 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="uploadStatus" class="mt-4 text-center">
+                    <button id="authButton" onclick="handleAuth()" class="px-6 py-3 bg-violet-600 hover:bg-violet-700 rounded-xl font-medium w-full transition">
+                        Se connecter à Google Drive
+                    </button>
+                </div>
+            </div>
+
+            <!-- Files List -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
+                <h2 class="text-3xl font-bold mb-2">Fichiers uploadés</h2>
+                <p class="text-zinc-400 mb-6" id="fileCount">Aucun fichier</p>
+                
+                <div id="filesList" class="space-y-3 max-h-96 overflow-y-auto">
+                    <!-- Fichiers s'affichent ici -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Section -->
+        <div class="mt-12 bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
+            <h2 class="text-2xl font-bold mb-6">Statistiques</h2>
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="bg-zinc-800 rounded-xl p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-zinc-400 text-sm">Total d'uploads</p>
+                            <p id="totalFiles" class="text-4xl font-bold">0</p>
+                        </div>
+                        <i class="fa-solid fa-file text-violet-500 text-3xl opacity-50"></i>
+                    </div>
+                </div>
+                <div class="bg-zinc-800 rounded-xl p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-zinc-400 text-sm">Espace utilisé</p>
+                            <p id="totalSize" class="text-4xl font-bold">0 MB</p>
+                        </div>
+                        <i class="fa-solid fa-database text-emerald-500 text-3xl opacity-50"></i>
+                    </div>
+                </div>
+                <div class="bg-zinc-800 rounded-xl p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-zinc-400 text-sm">Statut</p>
+                            <p id="connectionStatus" class="text-xl font-bold text-red-400">Déconnecté</p>
+                        </div>
+                        <i class="fa-solid fa-circle-notch text-red-500 text-3xl opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration Google OAuth2
+        const CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID_HERE';
+        const SCOPES = ['https://www.googleapis.com/auth/drive.file'];
+        
+        let uploadedFiles = [];
+        let authToken = null;
+
+        // Initialize Google Sign-In
+        window.onload = function() {
+            google.accounts.id.initialize({
+                client_id: CLIENT_ID,
+                callback: handleCredentialResponse
+            });
+            
+            // Drag & Drop
+            const uploadBox = document.getElementById('uploadBox');
+            uploadBox.addEventListener('click', () => document.getElementById('fileInput').click());
+            uploadBox.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadBox.classList.add('border-violet-500', 'bg-violet-500/10');
+            });
+            uploadBox.addEventListener('dragleave', () => {
+                uploadBox.classList.remove('border-violet-500', 'bg-violet-500/10');
+            });
+            uploadBox.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadBox.classList.remove('border-violet-500', 'bg-violet-500/10');
+                handleFiles(e.dataTransfer.files);
+            });
+
+            document.getElementById('fileInput').addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+            });
+
+            loadStoredFiles();
+        };
+
+        function handleCredentialResponse(response) {
+            authToken = response.credential;
+            document.getElementById('authButton').textContent = 'Déconnecter';
+            document.getElementById('connectionStatus').textContent = 'Connecté';
+            document.getElementById('connectionStatus').classList.remove('text-red-400');
+            document.getElementById('connectionStatus').classList.add('text-emerald-400');
+        }
+
+        function handleAuth() {
+            if (!authToken) {
+                google.accounts.id.renderButton(
+                    document.getElementById('authButton'),
+                    {
+                        theme: 'dark',
+                        size: 'large'
+                    }
+                );
+            } else {
+                signOut();
+            }
+        }
+
+        function signOut() {
+            authToken = null;
+            document.getElementById('authButton').textContent = 'Se connecter à Google Drive';
+            document.getElementById('connectionStatus').textContent = 'Déconnecté';
+            document.getElementById('connectionStatus').classList.add('text-red-400');
+            document.getElementById('connectionStatus').classList.remove('text-emerald-400');
+        }
+
+        async function handleFiles(files) {
+            if (!authToken) {
+                alert('Veuillez vous connecter à Google Drive d\'abord');
+                return;
+            }
+
+            for (let file of files) {
+                await uploadToGoogleDrive(file);
+            }
+        }
+
+        async function uploadToGoogleDrive(file) {
+            const fileMetadata = {
+                name: file.name,
+                mimeType: file.type
+            };
+
+            const formData = new FormData();
+            formData.append('metadata', new Blob([JSON.stringify(fileMetadata)], { type: 'application/json' }));
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const fileData = await response.json();
+                    addFileToList({
+                        id: fileData.id,
+                        name: file.name,
+                        size: (file.size / 1024 / 1024).toFixed(2),
+                        type: file.type,
+                        uploadedAt: new Date().toLocaleDateString('fr-FR')
+                    });
+                }
+            } catch (error) {
+                console.error('Erreur lors de l\'upload:', error);
+                alert('Erreur lors de l\'upload du fichier');
+            }
+        }
+
+        function addFileToList(file) {
+            uploadedFiles.push(file);
+            localStorage.setItem('uploadedFiles', JSON.stringify(uploadedFiles));
+            renderFilesList();
+        }
+
+        function renderFilesList() {
+            const filesList = document.getElementById('filesList');
+            const fileCount = document.getElementById('fileCount');
+            const totalFiles = document.getElementById('totalFiles');
+            const totalSize = document.getElementById('totalSize');
+
+            if (uploadedFiles.length === 0) {
+                filesList.innerHTML = '<p class="text-zinc-500 text-center py-8">Aucun fichier uploadé</p>';
+                fileCount.textContent = 'Aucun fichier';
+                totalFiles.textContent = '0';
+                totalSize.textContent = '0 MB';
+                return;
+            }
+
+            fileCount.textContent = `${uploadedFiles.length} fichier(s)`;
+            totalFiles.textContent = uploadedFiles.length;
+
+            let totalSizeSum = uploadedFiles.reduce((sum, f) => sum + parseFloat(f.size), 0);
+            totalSize.textContent = `${totalSizeSum.toFixed(2)} MB`;
+
+            filesList.innerHTML = uploadedFiles.map((file, index) => `
+                <div class="bg-zinc-800 rounded-lg p-4 flex items-center justify-between hover:bg-zinc-700 transition">
+                    <div class="flex items-center gap-3 flex-1">
+                        <i class="fa-solid fa-file text-violet-400 text-2xl"></i>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-medium truncate">${file.name}</p>
+                            <p class="text-xs text-zinc-400">${file.size} MB • ${file.uploadedAt}</p>
+                        </div>
+                    </div>
+                    <button onclick="deleteFile(${index})" class="text-zinc-400 hover:text-red-400 transition ml-2">
+                        <i class="fa-solid fa-trash-alt"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function deleteFile(index) {
+            uploadedFiles.splice(index, 1);
+            localStorage.setItem('uploadedFiles', JSON.stringify(uploadedFiles));
+            renderFilesList();
+        }
+
+        function loadStoredFiles() {
+            const stored = localStorage.getItem('uploadedFiles');
+            if (stored) {
+                uploadedFiles = JSON.parse(stored);
+                renderFilesList();
+            }
+        }
+    </script>
+</body>
+</html>
